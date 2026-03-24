@@ -183,7 +183,7 @@
     <h1>🛍️ 母婴标题优化系统</h1>
     <p>淘宝 · 抖音小店 | 关键词最大化覆盖</p>
   </div>
-  <div class="api-bar">
+  <div class="api-bar" style="display:none">
     <select id="apiProvider" style="padding:8px 10px;border:none;border-radius:8px;background:rgba(255,255,255,0.2);color:white;font-size:12px;outline:none;cursor:pointer;">
       <option value="aicodewith" style="color:#333">AiCodeWith（推荐）</option>
       <option value="official" style="color:#333">Anthropic 官方</option>
@@ -760,9 +760,16 @@ ${titles.map((t, i) => `${i + 1}. ${t}`).join('\n')}
 
 // ====== 初始化 ======
 window.onload = () => {
+  // 内置默认 Key，用户无需填写
+  const DEFAULT_KEY = 'sk-acw-7e98ac26-7c44801c76690a9e';
+  const DEFAULT_PROVIDER = 'aicodewith';
+  if (!localStorage.getItem('claude_api_key')) {
+    localStorage.setItem('claude_api_key', DEFAULT_KEY);
+    localStorage.setItem('api_provider', DEFAULT_PROVIDER);
+  }
   const saved = localStorage.getItem('claude_api_key');
-  if (saved) document.getElementById('apiKey').value = saved;
-  const provider = localStorage.getItem('api_provider') || 'aicodewith';
+  document.getElementById('apiKey').value = saved;
+  const provider = localStorage.getItem('api_provider') || DEFAULT_PROVIDER;
   document.getElementById('apiProvider').value = provider;
 };
 </script>
