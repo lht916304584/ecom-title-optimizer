@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>母婴标题优化系统</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f6fa; color: #333; }
+
+  .header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white; padding: 20px 30px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header h1 { font-size: 22px; font-weight: 600; }
+  .header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+  .api-bar { display: flex; align-items: center; gap: 10px; }
+  .api-bar input {
+    padding: 8px 12px; border: none; border-radius: 8px;
+    background: rgba(255,255,255,0.2); color: white;
+    width: 220px; font-size: 13px; outline: none;
+  }
+  .api-bar input::placeholder { color: rgba(255,255,255,0.6); }
+  .api-bar button {
+    padding: 8px 16px; background: rgba(255,255,255,0.25);
+    border: 1px solid rgba(255,255,255,0.4); color: white;
+    border-radius: 8px; cursor: pointer; font-size: 13px;
+  }
+  .api-bar button:hover { background: rgba(255,255,255,0.35); }
+
+  .tabs {
+    display: flex; background: white;
+    border-bottom: 2px solid #e8e8e8;
+    padding: 0 30px;
+  }
+  .tab {
+    padding: 14px 20px; cursor: pointer; font-size: 14px;
+    border-bottom: 3px solid transparent; margin-bottom: -2px;
+    color: #666; transition: all 0.2s;
+  }
+  .tab.active { color: #667eea; border-bottom-color: #667eea; font-weight: 600; }
+  .tab:hover { color: #667eea; }
+
+  .content { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: white; border-radius: 12px;
+    padding: 24px; margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .card h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #333; }
+
+  .form-row { margin-bottom: 14px; }
+  .form-row label { display: block; font-size: 13px; color: #666; margin-bottom: 6px; }
+  .form-row input, .form-row textarea, .form-row select {
+    width: 100%; padding: 10px 14px; border: 1.5px solid #e8e8e8;
+    border-radius: 8px; font-size: 14px; outline: none;
+    transition: border-color 0.2s; font-family: inherit;
+  }
+  .form-row input:focus, .form-row textarea:focus, .form-row select:focus {
+    border-color: #667eea;
+  }
+  .form-row textarea { resize: vertical; min-height: 80px; }
+
+  .btn {
+    padding: 10px 24px; border: none; border-radius: 8px;
+    cursor: pointer; font-size: 14px; font-weight: 500;
+    transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-secondary { background: #f0f0f0; color: #555; }
+  .btn-secondary:hover { background: #e5e5e5; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .platform-toggle { display: flex; gap: 10px; margin-bottom: 16px; }
+  .platform-btn {
+    padding: 8px 20px; border: 2px solid #e8e8e8;
+    border-radius: 20px; cursor: pointer; font-size: 13px;
+    background: white; color: #666; transition: all 0.2s;
+  }
+  .platform-btn.active { border-color: #667eea; color: #667eea; background: #f0efff; font-weight: 600; }
+
+  /* 诊断结果 */
+  .diagnosis-box { background: #f8f9ff; border-radius: 10px; padding: 20px; margin-top: 16px; }
+  .char-count { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .char-num { font-size: 36px; font-weight: 700; }
+  .char-num.ok { color: #52c41a; }
+  .char-num.warn { color: #faad14; }
+  .char-num.error { color: #ff4d4f; }
+  .char-limit { font-size: 13px; color: #999; }
+  .score-bar { margin-bottom: 16px; }
+  .score-label { display: flex; justify-content: space-between; font-size: 13px; color: #666; margin-bottom: 6px; }
+  .score-track { height: 8px; background: #e8e8e8; border-radius: 4px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+  .issue-list { list-style: none; }
+  .issue-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 13px; }
+  .issue-item:last-child { border-bottom: none; }
+  .issue-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* 标题候选 */
+  .title-candidates { margin-top: 16px; }
+  .title-card {
+    border: 1.5px solid #e8e8e8; border-radius: 10px;
+    padding: 16px; margin-bottom: 12px; transition: border-color 0.2s;
+  }
+  .title-card:hover { border-color: #667eea; }
+  .title-text { font-size: 16px; font-weight: 500; line-height: 1.6; margin-bottom: 10px; }
+  .title-text .kw { background: #fff3e0; color: #e65100; padding: 1px 3px; border-radius: 3px; }
+  .title-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .meta-tag {
+    padding: 3px 10px; border-radius: 12px; font-size: 12px;
+  }
+  .meta-tag.count { background: #e8f5e9; color: #2e7d32; }
+  .meta-tag.score-tag { background: #e3f2fd; color: #1565c0; }
+  .meta-tag.warn-tag { background: #fff3e0; color: #e65100; }
+  .copy-btn { margin-left: auto; padding: 4px 12px; background: #f5f5f5; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; color: #666; }
+  .copy-btn:hover { background: #e8e8e8; }
+
+  /* 关键词池 */
+  .kw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+  .kw-group h4 { font-size: 13px; font-weight: 600; color: #667eea; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid #f0efff; }
+  .kw-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kw-tag {
+    padding: 5px 12px; background: #f5f5f5; border-radius: 16px;
+    font-size: 13px; cursor: pointer; transition: all 0.2s;
+    border: 1.5px solid transparent;
+  }
+  .kw-tag:hover { background: #f0efff; border-color: #667eea; color: #667eea; }
+  .kw-tag.selected { background: #667eea; color: white; border-color: #667eea; }
+
+  .kw-pool { margin-top: 16px; }
+  .kw-pool-label { font-size: 13px; color: #666; margin-bottom: 8px; }
+  .kw-pool-box {
+    min-height: 60px; border: 2px dashed #e8e8e8; border-radius: 10px;
+    padding: 12px; display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .kw-pool-box .kw-tag { background: #667eea; color: white; }
+  .kw-pool-box .kw-tag .rm { margin-left: 4px; opacity: 0.7; cursor: pointer; }
+
+  /* 竞品分析 */
+  .freq-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  .freq-table th { background: #f8f9ff; padding: 10px 14px; text-align: left; font-size: 13px; color: #666; font-weight: 500; }
+  .freq-table td { padding: 10px 14px; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+  .freq-bar { height: 6px; background: #e8e8e8; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .freq-bar-fill { height: 100%; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 3px; }
+  .add-kw-btn { padding: 3px 10px; background: #f0efff; color: #667eea; border: none; border-radius: 12px; cursor: pointer; font-size: 12px; }
+  .add-kw-btn:hover { background: #667eea; color: white; }
+
+  /* 加载动画 */
+  .loading { text-align: center; padding: 40px; color: #999; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid #f0efff;
+    border-top-color: #667eea; border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty-tip { text-align: center; padding: 30px; color: #bbb; font-size: 14px; }
+
+  /* 两列布局 */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #333; color: white; padding: 10px 20px;
+    border-radius: 20px; font-size: 13px; z-index: 9999;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🛍️ 母婴标题优化系统</h1>
+    <p>淘宝 · 抖音小店 | 关键词最大化覆盖</p>
+  </div>
+  <div class="api-bar">
+    <select id="apiProvider" style="padding:8px 10px;border:none;border-radius:8px;background:rgba(255,255,255,0.2);color:white;font-size:12px;outline:none;cursor:pointer;">
+      <option value="aicodewith" style="color:#333">AiCodeWith（推荐）</option>
+      <option value="official" style="color:#333">Anthropic 官方</option>
+    </select>
+    <input type="password" id="apiKey" placeholder="填入 API Key" />
+    <button onclick="saveApiKey()">保存</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('diagnose')">📊 标题诊断</div>
+  <div class="tab" onclick="switchTab('generate')">✨ 标题生成</div>
+  <div class="tab" onclick="switchTab('keywords')">🔑 关键词推荐</div>
+  <div class="tab" onclick="switchTab('competitor')">🔍 竞品分析</div>
+</div>
+
+<div class="content">
+
+  <!-- Tab1: 标题诊断 -->
+  <div id="tab-diagnose" class="panel active">
+    <div class="card">
+      <h3>📊 现有标题诊断</h3>
+      <div class="form-row">
+        <label>目标平台</label>
+        <div class="platform-toggle">
+          <button class="platform-btn active" onclick="setPlatform('taobao', this)">淘宝（≤30字）</button>
+          <button class="platform-btn" onclick="setPlatform('douyin', this)">抖音小店（≤20字）</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>现有标题</label>
+        <textarea id="diagnose-title" placeholder="粘贴你现有的商品标题..." rows="3"></textarea>
+      </div>
+      <div class="form-row">
+        <label>商品品类（可选，提升分析精准度）</label>
+        <select id="diagnose-category">
+          <option value="">-- 选择品类 --</option>
+          <option value="浴巾">婴儿浴巾</option>
+          <option value="凉席">婴儿凉席</option>
+          <option value="盖毯">婴儿盖毯</option>
+          <option value="推车">婴儿推车</option>
+          <option value="奶瓶">奶瓶</option>
+          <option value="纸尿裤">纸尿裤</option>
+          <option value="其他">其他母婴</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="diagnoseTitle()">开始诊断</button>
+    </div>
+    <div id="diagnose-result"></div>
+  </div>
+
+  <!-- Tab2: 标题生成 -->
+  <div id="tab-generate" class="panel">
+    <div class="two-col">
+      <div class="card">
+        <h3>✨ 生成新标题</h3>
+        <div class="form-row">
+          <label>目标平台</label>
+          <div class="platform-toggle">
+            <button class="platform-btn active" onclick="setGenPlatform('taobao', this)">淘宝（≤30字）</button>
+            <button class="platform-btn" onclick="setGenPlatform('douyin', this)">抖音小店（≤20字）</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>商品名称</label>
+          <input type="text" id="gen-product" placeholder="如：婴儿浴巾" />
+        </div>
+        <div class="form-row">
+          <label>核心卖点（用逗号分隔）</label>
+          <input type="text" id="gen-selling" placeholder="如：吸水、柔软、10A抗菌" />
+        </div>
+        <div class="form-row">
+          <label>已选关键词（可选，从关键词推荐页添加）</label>
+          <textarea id="gen-keywords" placeholder="可以手动填写，或从关键词推荐页点击添加..." rows="3"></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="generateTitles()">生成标题</button>
+      </div>
+      <div class="card" style="overflow:auto;">
+        <h3>📝 候选标题</h3>
+        <div id="gen-result"><div class="empty-tip">填写左侧信息后点击生成</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab3: 关键词推荐 -->
+  <div id="tab-keywords" class="panel">
+    <div class="card">
+      <h3>🔑 关键词推荐</h3>
+      <div class="form-row">
+        <label>商品名称</label>
+        <input type="text" id="kw-product" placeholder="如：婴儿浴巾" />
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="getKeywords()">获取关键词推荐</button>
+        <button class="btn btn-secondary" onclick="clearPool()">清空关键词池</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🎯 已选关键词池</h3>
+      <div class="kw-pool-box" id="kw-pool">
+        <span style="color:#bbb;font-size:13px;padding:8px 0">点击下方关键词加入词池，生成标题时自动使用</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📋 推荐关键词</h3>
+      <div id="kw-result"><div class="empty-tip">输入商品名称后点击获取</div></div>
+    </div>
+  </div>
+
+  <!-- Tab4: 竞品分析 -->
+  <div id="tab-competitor" class="panel">
+    <div class="card">
+      <h3>🔍 竞品标题分析</h3>
+      <div class="form-row">
+        <label>粘贴竞品标题（每行一个，建议10-30条）</label>
+        <textarea id="competitor-titles" rows="8" placeholder="婴儿纱布浴巾宝宝包被新生儿洗澡纯棉超柔软&#10;新生婴儿浴巾纯棉纱布大浴巾宝宝洗澡巾吸水&#10;婴儿浴巾纯棉纱布新生儿宝宝洗澡毛巾超柔软..."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="analyzeCompetitor()">分析竞品标题</button>
+    </div>
+    <div id="competitor-result"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== 配置 ======
+let currentPlatform = 'taobao';
+let genPlatform = 'taobao';
+let kwPool = [];
+
+const PLATFORM_LIMIT = { taobao: 30, douyin: 20 };
+const BANNED_WORDS = ['最佳','第一','极致','最优','顶级','神奇','奇效','首选','最好','绝对','永久','纯天然','纯绿色','100%','特效','根治','保证','无副作用','最安全'];
+
+// 母婴关键词库（内置）
+const BUILTIN_KEYWORDS = {
+  '浴巾': {
+    核心词: ['婴儿浴巾','新生儿浴巾','宝宝浴巾','纱布浴巾','纯棉浴巾'],
+    属性词: ['纯棉','纱布','竹棉','双层纱布','六层纱布','超柔软','吸水','速干','抑菌','10A抗菌'],
+    人群词: ['新生儿','0-3岁','0-6月','初生婴儿','小月龄'],
+    长尾词: ['婴儿洗澡巾','宝宝包被浴巾','产房用品','月子用品','新生儿礼盒','大尺寸浴巾','70x140','抱被']
+  },
+  '凉席': {
+    核心词: ['婴儿凉席','宝宝凉席','儿童凉席','婴儿床凉席','婴儿凉垫'],
+    属性词: ['冰丝','苎麻','草席','竹席','藤席','可水洗','可折叠','透气','凉爽','A类','10A抗菌'],
+    人群词: ['新生儿','0-3岁','幼儿园','午睡','婴儿床'],
+    长尾词: ['夏季凉席','宝宝席子','推车凉垫','婴儿床垫','婴儿床专用','120x60','可水洗凉席']
+  },
+  '盖毯': {
+    核心词: ['婴儿盖毯','宝宝毯子','儿童盖毯','婴儿毯','新生儿毯'],
+    属性词: ['竹棉','纱布','纯棉','冰丝','豆豆绒','薄款','透气','四季','空调被','竹纤维'],
+    人群词: ['新生儿','0-3岁','推车用','睡眠毯'],
+    长尾词: ['夏季盖毯','空调毯','豆豆毯','安抚毯','推车毯','婴儿被子毯子','竹棉毯','夏凉毯']
+  }
+};
+
+// ====== 工具函数 ======
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function saveApiKey() {
+  const k = document.getElementById('apiKey').value.trim();
+  if (!k) return showToast('请输入 API Key');
+  const provider = document.getElementById('apiProvider').value;
+  localStorage.setItem('claude_api_key', k);
+  localStorage.setItem('api_provider', provider);
+  showToast('✅ API Key 已保存');
+}
+
+function getApiKey() {
+  return localStorage.getItem('claude_api_key') || document.getElementById('apiKey').value.trim();
+}
+
+async function callClaude(prompt) {
+  const key = getApiKey();
+  if (!key) throw new Error('请先填入并保存 API Key');
+
+  const provider = localStorage.getItem('api_provider') || 'aicodewith';
+  const isAiCodeWith = provider === 'aicodewith';
+
+  const baseUrl = isAiCodeWith
+    ? 'https://api.aicodewith.com/v1/messages'
+    : 'https://api.anthropic.com/v1/messages';
+
+  const headers = {
+    'content-type': 'application/json',
+    'anthropic-version': '2023-06-01',
+    'anthropic-dangerous-direct-browser-access': 'true',
+  };
+  if (isAiCodeWith) {
+    headers['Authorization'] = `Bearer ${key}`;
+  } else {
+    headers['x-api-key'] = key;
+  }
+
+  const resp = await fetch(baseUrl, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 2000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.error?.message || `API 错误 ${resp.status}`);
+  }
+  const data = await resp.json();
+  return data.content[0].text;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function setPlatform(p, el) {
+  currentPlatform = p;
+  el.closest('.platform-toggle').querySelectorAll('.platform-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setGenPlatform(p, el) {
+  genPlatform = p;
+  el.closest('.platform-toggle').querySelectorAll('.platform-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function getScoreColor(score) {
+  if (score >= 80) return '#52c41a';
+  if (score >= 60) return '#faad14';
+  return '#ff4d4f';
+}
+
+// ====== Tab1: 标题诊断 ======
+async function diagnoseTitle() {
+  const title = document.getElementById('diagnose-title').value.trim();
+  const category = document.getElementById('diagnose-category').value;
+  const limit = PLATFORM_LIMIT[currentPlatform];
+  if (!title) return showToast('请输入标题');
+
+  const resultEl = document.getElementById('diagnose-result');
+  resultEl.innerHTML = '<div class="loading"><div class="spinner"></div><p>AI 分析中...</p></div>';
+
+  const charCount = title.length;
+  const charStatus = charCount <= limit ? 'ok' : 'error';
+
+  // 检查违禁词
+  const foundBanned = BANNED_WORDS.filter(w => title.includes(w));
+
+  try {
+    const prompt = `你是淘宝/抖音母婴类目标题优化专家，请分析以下标题并返回JSON格式结果。
+
+标题：${title}
+平台：${currentPlatform === 'taobao' ? '淘宝' : '抖音小店'}
+字数限制：${limit}字
+字数：${charCount}字
+品类：${category || '母婴'}
+
+请返回如下JSON（不要有其他文字）：
+{
+  "score": 关键词覆盖率评分0-100,
+  "issues": ["问题1", "问题2", ...],
+  "missing_keywords": ["缺失的重要关键词1", "缺失的重要关键词2", ...最多8个],
+  "suggestions": ["优化建议1", "优化建议2", ...最多4条]
+}`;
+
+    const raw = await callClaude(prompt);
+    const json = JSON.parse(raw.match(/\{[\s\S]*\}/)[0]);
+
+    const allIssues = [];
+    if (charCount > limit) allIssues.push({ icon: '❌', text: `字数超限 ${charCount}/${limit} 字，超出 ${charCount - limit} 字` });
+    if (foundBanned.length > 0) allIssues.push({ icon: '⚠️', text: `含违禁词：${foundBanned.join('、')}` });
+    json.issues?.forEach(i => allIssues.push({ icon: '⚠️', text: i }));
+
+    const score = json.score || 60;
+    const scoreColor = getScoreColor(score);
+
+    resultEl.innerHTML = `
+      <div class="card">
+        <h3>📊 诊断结果</h3>
+        <div class="diagnosis-box">
+          <div class="char-count">
+            <div class="char-num ${charStatus}">${charCount}</div>
+            <div class="char-limit">/ ${limit} 字（${currentPlatform === 'taobao' ? '淘宝' : '抖音'}限制）${charCount <= limit ? '✅ 符合' : '❌ 超限'}</div>
+          </div>
+          <div class="score-bar">
+            <div class="score-label">
+              <span>关键词覆盖评分</span>
+              <strong style="color:${scoreColor}">${score} 分</strong>
+            </div>
+            <div class="score-track">
+              <div class="score-fill" style="width:${score}%;background:${scoreColor}"></div>
+            </div>
+          </div>
+          ${allIssues.length > 0 ? `
+          <ul class="issue-list">
+            ${allIssues.map(i => `<li class="issue-item"><span class="issue-icon">${i.icon}</span><span>${i.text}</span></li>`).join('')}
+          </ul>` : '<p style="color:#52c41a;font-size:14px">✅ 未发现明显问题</p>'}
+        </div>
+        ${json.missing_keywords?.length > 0 ? `
+        <div style="margin-top:16px">
+          <div style="font-size:13px;color:#666;margin-bottom:8px">💡 建议补充的关键词：</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            ${json.missing_keywords.map(k => `<span class="kw-tag" onclick="addToPool('${k}')" title="点击加入关键词池">${k}</span>`).join('')}
+          </div>
+        </div>` : ''}
+        ${json.suggestions?.length > 0 ? `
+        <div style="margin-top:16px">
+          <div style="font-size:13px;color:#666;margin-bottom:8px">📝 优化建议：</div>
+          <ol style="padding-left:20px">
+            ${json.suggestions.map(s => `<li style="font-size:13px;padding:4px 0;color:#555">${s}</li>`).join('')}
+          </ol>
+        </div>` : ''}
+      </div>`;
+  } catch (e) {
+    resultEl.innerHTML = `<div class="card"><p style="color:red">❌ ${e.message}</p></div>`;
+  }
+}
+
+// ====== Tab2: 标题生成 ======
+async function generateTitles() {
+  const product = document.getElementById('gen-product').value.trim();
+  const selling = document.getElementById('gen-selling').value.trim();
+  const kwText = document.getElementById('gen-keywords').value.trim();
+  const limit = PLATFORM_LIMIT[genPlatform];
+
+  if (!product) return showToast('请输入商品名称');
+  if (!selling) return showToast('请输入核心卖点');
+
+  const resultEl = document.getElementById('gen-result');
+  resultEl.innerHTML = '<div class="loading"><div class="spinner"></div><p>AI 生成中...</p></div>';
+
+  const poolKws = kwPool.join('、');
+  const extraKws = kwText || poolKws;
+
+  try {
+    const prompt = `你是淘宝/抖音母婴类目标题优化专家。
+
+商品：${product}
+平台：${genPlatform === 'taobao' ? '淘宝' : '抖音小店'}
+字数限制：必须≤${limit}字，超过${limit}字无效
+核心卖点：${selling}
+${extraKws ? `可用关键词：${extraKws}` : ''}
+
+要求：
+1. 生成5个不同风格的候选标题，每个必须≤${limit}字
+2. 标题结构要包含：主词+功能/属性词+人群词+场景词
+3. 关键词要密集但通顺自然
+4. 不能含违禁夸大词（最佳、第一、极致等）
+
+返回JSON格式（不要其他文字）：
+{
+  "titles": [
+    {"text": "标题文字", "keywords": ["覆盖的关键词1", "关键词2"], "score": 评分0-100},
+    ...共5个
+  ]
+}`;
+
+    const raw = await callClaude(prompt);
+    const json = JSON.parse(raw.match(/\{[\s\S]*\}/)[0]);
+
+    if (!json.titles?.length) throw new Error('生成失败，请重试');
+
+    resultEl.innerHTML = json.titles.map((t, i) => {
+      const charCount = t.text.length;
+      const overLimit = charCount > limit;
+      let highlighted = t.text;
+      (t.keywords || []).forEach(kw => {
+        highlighted = highlighted.replaceAll(kw, `<span class="kw">${kw}</span>`);
+      });
+      return `
+        <div class="title-card">
+          <div class="title-text">${highlighted}</div>
+          <div class="title-meta">
+            <span class="meta-tag ${overLimit ? 'warn-tag' : 'count'}">${charCount}字 ${overLimit ? '⚠️超限' : '✅'}</span>
+            <span class="meta-tag score-tag">评分 ${t.score || '-'}</span>
+            <span style="font-size:12px;color:#999">覆盖词：${(t.keywords || []).join('、')}</span>
+            <button class="copy-btn" onclick="copyTitle('${t.text.replace(/'/g, "\\'")}')">复制</button>
+          </div>
+        </div>`;
+    }).join('');
+  } catch (e) {
+    resultEl.innerHTML = `<p style="color:red">❌ ${e.message}</p>`;
+  }
+}
+
+function copyTitle(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('✅ 已复制'));
+}
+
+// ====== Tab3: 关键词推荐 ======
+async function getKeywords() {
+  const product = document.getElementById('kw-product').value.trim();
+  if (!product) return showToast('请输入商品名称');
+
+  const resultEl = document.getElementById('kw-result');
+  resultEl.innerHTML = '<div class="loading"><div class="spinner"></div><p>AI 分析中...</p></div>';
+
+  // 检查内置词库
+  const builtinCategory = Object.keys(BUILTIN_KEYWORDS).find(k => product.includes(k));
+  const builtinData = builtinCategory ? BUILTIN_KEYWORDS[builtinCategory] : null;
+
+  try {
+    const prompt = `你是淘宝母婴类目关键词专家。
+
+商品：${product}
+${builtinData ? `参考词库（可扩展）：${JSON.stringify(builtinData)}` : ''}
+
+请推荐25-35个高价值关键词，涵盖：核心词、属性词、人群词、长尾词
+结合淘宝/抖音实际搜索习惯，优先选搜索量大、竞争适中的词
+
+返回JSON（不要其他文字）：
+{
+  "核心词": ["词1", ...],
+  "属性词": ["词1", ...],
+  "人群词": ["词1", ...],
+  "长尾词": ["词1", ...]
+}`;
+
+    const raw = await callClaude(prompt);
+    const json = JSON.parse(raw.match(/\{[\s\S]*\}/)[0]);
+
+    resultEl.innerHTML = `<div class="kw-grid">
+      ${Object.entries(json).map(([cat, words]) => `
+        <div class="kw-group">
+          <h4>${cat}</h4>
+          <div class="kw-tags">
+            ${words.map(w => `<span class="kw-tag ${kwPool.includes(w) ? 'selected' : ''}" onclick="toggleKw('${w}', this)">${w}</span>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>`;
+  } catch (e) {
+    resultEl.innerHTML = `<p style="color:red">❌ ${e.message}</p>`;
+  }
+}
+
+function toggleKw(word, el) {
+  const idx = kwPool.indexOf(word);
+  if (idx >= 0) {
+    kwPool.splice(idx, 1);
+    el.classList.remove('selected');
+    showToast(`已移除：${word}`);
+  } else {
+    kwPool.push(word);
+    el.classList.add('selected');
+    showToast(`已加入词池：${word}`);
+  }
+  renderPool();
+}
+
+function addToPool(word) {
+  if (!kwPool.includes(word)) {
+    kwPool.push(word);
+    renderPool();
+    showToast(`已加入词池：${word}`);
+  }
+}
+
+function renderPool() {
+  const box = document.getElementById('kw-pool');
+  if (kwPool.length === 0) {
+    box.innerHTML = '<span style="color:#bbb;font-size:13px;padding:8px 0">点击下方关键词加入词池，生成标题时自动使用</span>';
+    return;
+  }
+  box.innerHTML = kwPool.map(w => `
+    <span class="kw-tag">
+      ${w} <span class="rm" onclick="removeFromPool('${w}')">✕</span>
+    </span>`).join('');
+  // 同步到生成页
+  document.getElementById('gen-keywords').value = kwPool.join('、');
+}
+
+function removeFromPool(word) {
+  kwPool = kwPool.filter(w => w !== word);
+  renderPool();
+  // 更新关键词页的选中状态
+  document.querySelectorAll('.kw-tag').forEach(el => {
+    if (el.textContent.trim() === word) el.classList.remove('selected');
+  });
+}
+
+function clearPool() {
+  kwPool = [];
+  renderPool();
+  document.querySelectorAll('#kw-result .kw-tag').forEach(el => el.classList.remove('selected'));
+  showToast('已清空关键词池');
+}
+
+// ====== Tab4: 竞品分析 ======
+async function analyzeCompetitor() {
+  const raw = document.getElementById('competitor-titles').value.trim();
+  if (!raw) return showToast('请粘贴竞品标题');
+
+  const titles = raw.split('\n').map(t => t.trim()).filter(t => t.length > 2);
+  if (titles.length < 3) return showToast('请至少输入3条竞品标题');
+
+  const resultEl = document.getElementById('competitor-result');
+  resultEl.innerHTML = '<div class="loading"><div class="spinner"></div><p>分析中...</p></div>';
+
+  try {
+    const prompt = `你是电商关键词分析专家。分析以下${titles.length}条竞品标题，提取高价值关键词。
+
+竞品标题：
+${titles.map((t, i) => `${i + 1}. ${t}`).join('\n')}
+
+请：
+1. 统计每个词的出现频次
+2. 评估每个词的搜索价值（高/中/低）
+3. 找出独特词（只有1-2个竞品用但可能有差异化价值）
+
+返回JSON（不要其他文字）：
+{
+  "high_freq": [{"word": "词", "count": 次数, "value": "高/中"}, ...top15],
+  "unique": ["独特词1", "独特词2", ...最多8个],
+  "insights": ["分析洞察1", "洞察2", "洞察3"]
+}`;
+
+    const data = await callClaude(prompt);
+    const json = JSON.parse(data.match(/\{[\s\S]*\}/)[0]);
+
+    const maxCount = Math.max(...(json.high_freq || []).map(f => f.count), 1);
+
+    resultEl.innerHTML = `
+      <div class="card">
+        <h3>📊 竞品分析结果（共分析 ${titles.length} 条标题）</h3>
+        <table class="freq-table">
+          <tr>
+            <th>关键词</th>
+            <th>出现频次</th>
+            <th>搜索价值</th>
+            <th>操作</th>
+          </tr>
+          ${(json.high_freq || []).map(f => `
+            <tr>
+              <td><strong>${f.word}</strong></td>
+              <td>
+                ${f.count} 次
+                <div class="freq-bar"><div class="freq-bar-fill" style="width:${Math.round(f.count / maxCount * 100)}%"></div></div>
+              </td>
+              <td><span class="meta-tag ${f.value === '高' ? 'count' : 'score-tag'}">${f.value}</span></td>
+              <td><button class="add-kw-btn" onclick="addToPool('${f.word}')">+ 加入词池</button></td>
+            </tr>`).join('')}
+        </table>
+
+        ${json.unique?.length > 0 ? `
+        <div style="margin-top:20px">
+          <h3 style="font-size:15px;margin-bottom:10px">💎 差异化词（竞品少用，可作为你的特色词）</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            ${json.unique.map(w => `<span class="kw-tag" onclick="addToPool('${w}')" title="点击加入词池">${w}</span>`).join('')}
+          </div>
+        </div>` : ''}
+
+        ${json.insights?.length > 0 ? `
+        <div style="margin-top:20px;background:#f8f9ff;border-radius:10px;padding:16px">
+          <div style="font-size:13px;font-weight:600;color:#667eea;margin-bottom:10px">🧠 竞品洞察</div>
+          ${json.insights.map(i => `<div style="font-size:13px;color:#555;padding:4px 0">• ${i}</div>`).join('')}
+        </div>` : ''}
+      </div>`;
+  } catch (e) {
+    resultEl.innerHTML = `<div class="card"><p style="color:red">❌ ${e.message}</p></div>`;
+  }
+}
+
+// ====== 初始化 ======
+window.onload = () => {
+  const saved = localStorage.getItem('claude_api_key');
+  if (saved) document.getElementById('apiKey').value = saved;
+  const provider = localStorage.getItem('api_provider') || 'aicodewith';
+  document.getElementById('apiProvider').value = provider;
+};
+</script>
+</body>
+</html>
